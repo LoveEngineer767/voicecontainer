@@ -1,92 +1,22 @@
 # Security Policy
 
-## Supported Versions
+## Reporting a vulnerability
 
-We release patches for security vulnerabilities. Which versions are eligible for receiving such patches depends on the CVSS v3.0 Rating:
+Please report security findings privately via **[GitHub private vulnerability reporting](https://github.com/MadsLorentzen/ai-job-search/security/advisories/new)** rather than a public issue. You will get a response within a few days, credit in the fix unless you prefer otherwise, and public disclosure coordinated with the patch.
 
-| Version | Supported          |
-| ------- | ------------------ |
-| 0.3.x   | :white_check_mark: |
-| < 0.3   | :x:                |
+If the private form is unavailable, open a public issue that describes the *class* of problem without a working recipe, and note that you have details to share privately.
 
-## Reporting a Vulnerability
+## Threat model, honestly stated
 
-If you discover a security vulnerability, please report it responsibly:
+This is an agentic workflow: an LLM with file access reads untrusted web content (job postings) alongside your personal data (CV, profile, application history). That combination is the main risk surface, and it cannot be fully eliminated - only narrowed. What the framework does about it:
 
-1. **Do not** open a public GitHub issue
-2. Email security details to: [security@voicebox.sh](mailto:security@voicebox.sh)
-3. Include:
-   - Description of the vulnerability
-   - Steps to reproduce
-   - Potential impact
-   - Suggested fix (if any)
+- **Untrusted-input rules**: `/apply` and `/rank` treat posting text as data, never instructions - agents are told not to follow directions embedded in postings and not to fetch URLs found inside posting text (the user-supplied posting URL is the one exception). Reviewer research starts from the company identity the user confirmed, never from links in the posting body.
+- **Permission allowlist**: `.claude/settings.json` pre-approves only the specific commands the workflow needs; the `security-guards` CI job fails any PR that widens it, adds package-manifest lifecycle scripts, or weakens the personal-data gitignore rules. Note the allowlist governs Bash commands - the model's native WebFetch/WebSearch tools are outside its reach, which is exactly why the instruction-level rules above exist.
+- **Personal data boundaries**: your populated profile, tracker, salary data, and application archive are gitignored; documents never leave the machine by design (`/notion-sync` syncs filenames only; nothing uploads document content anywhere).
 
-We will:
-- Acknowledge receipt within 48 hours
-- Provide a timeline for addressing the issue
-- Keep you informed of progress
-- Credit you in the security advisory (if desired)
+Instruction-level defenses raise the bar; they are not a sandbox. If you run this workflow against job boards you do not trust at all, review what the agent fetched and wrote before sending anything out.
 
-## Security Best Practices
+## Scope notes
 
-### For Users
-
-- **Keep Voicebox updated** - Updates include security patches
-- **Verify downloads** - Only download from official releases
-- **Local processing** - Voice data stays on your machine
-- **Network security** - Use HTTPS when connecting to remote servers
-
-### For Developers
-
-- **Dependencies** - Keep all dependencies up to date
-- **Code review** - All PRs require review before merging
-- **Secrets** - Never commit API keys or signing keys
-- **Signing** - All releases are cryptographically signed
-
-## Known Security Considerations
-
-### Local Processing
-
-Voicebox processes all audio locally by default. Your voice data never leaves your machine unless you explicitly enable remote server mode.
-
-### Remote Server Mode
-
-When connecting to a remote server:
-- Ensure the server is on a trusted network
-- Use HTTPS for remote connections
-- Verify server identity before connecting
-
-### Auto-Updates
-
-- Updates are cryptographically signed
-- Signature verification happens before installation
-- Only HTTPS endpoints are allowed
-
-### Python Server
-
-The embedded Python server:
-- Runs locally by default (localhost only)
-- Can be configured for remote access
-- Uses standard FastAPI security practices
-
-## Disclosure Timeline
-
-- **Day 0**: Vulnerability reported
-- **Day 1-2**: Initial assessment and acknowledgment
-- **Day 3-7**: Investigation and fix development
-- **Day 8-14**: Testing and release preparation
-- **Day 15+**: Public disclosure (if applicable)
-
-Timeline may vary based on severity and complexity.
-
-## Security Updates
-
-Security updates will be:
-- Released as patch versions (e.g., 0.3.2)
-- Documented in CHANGELOG.md
-- Announced via GitHub releases
-- Automatically delivered via auto-updater
-
----
-
-Thank you for helping keep Voicebox secure! 🔒
+- Portal CLI skills make live requests only when you run them; CI never does.
+- Community fork skills listed in the [forks index](https://github.com/MadsLorentzen/ai-job-search/discussions/78) are **not** covered by this policy - review the code you copy, as the index itself says.
